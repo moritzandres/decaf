@@ -1,0 +1,6 @@
+# DeCaF L (768d, 6 layers, ~50.0M params)
+base: s.yaml
+
+dit:
+  d_model: 768
+  n_layers: 6

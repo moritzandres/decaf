@@ -1,0 +1,27 @@
+# Concept2Brain baseline (Santos-Mayo et al., 2026)
+
+model_name: concept2brain
+
+concept2brain:
+  stage: vae   # "vae" (stage 1) or "latent" (stage 2)
+  caption_channels: 1536
+  latent_dim: 256
+  latent_hidden_dims: [256, 512]
+  lr:
+    vae: 1.0e-6
+    latent: 1.0e-3
+  beta_factor: 1.0e-5
+  beta_midpoint: 100
+  beta_steepness: 0.1
+
+train:
+  batch_size: 512
+  val_batch_size: 128
+  num_workers: 4
+  epochs: 100
+  max_steps: 100000
+  seed: 42
+  gradient_clip_val: 1.0
+  precision: bf16-mixed
+  val_check_interval: 1000
+  patience: 15

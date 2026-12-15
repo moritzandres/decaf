@@ -1,0 +1,30 @@
+# Data & preprocessing contract for THINGS-EEG2
+
+eeg:
+  n_channels: 63
+  n_times: 200
+  sfreq: 200.0
+  start: -0.2
+  duration: 1.0
+
+preprocessing:
+  notch_filter: [50.0]
+  filter: [1.0, 75.0]
+  scaler: RobustScaler
+  baseline: [-0.2, 0.0]
+  clamp: 20.0
+
+condition:
+  model_name: facebook/dinov2-giant
+  imsize: 518
+  layers: 0.6667
+  token_aggregation: mean
+  layer_aggregation: mean
+
+splits:
+  subjects: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+  test_eval_split: true
+  test_subset_seed: 42
+  train_subset_seed: 42
+  valid_split_ratio: 0.1
+  valid_random_state: 33

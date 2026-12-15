@@ -1,0 +1,38 @@
+# JET baseline (Wang et al., 2026) with Euler-25 sampler and DINOv2+subject conditioning
+
+model_name: jet
+
+jet:
+  patch_size: 20
+  d_model: 768
+  n_layers: 12
+  n_heads: 12
+  mlp_ratio: 4.0
+  dropout: 0.0
+  caption_channels: 1536
+  subject_dropout: 0.1
+  p_mean: -0.8
+  p_std: 0.8
+  t_eps: 0.05
+  cfg_dropout: 0.1
+  loss_weight_cons: 1.0
+  loss_weight_tv: 0.1
+  loss_weight_corr: 0.1
+  blr: 5.0e-5
+  weight_decay: 0.0
+  warmup_steps: 2500
+  ema_decay: 0.9999
+  n_inference_steps: 25
+  guidance_scale: 3.5
+
+train:
+  batch_size: 128
+  val_batch_size: 128
+  accumulate_grad_batches: 2
+  num_workers: 4
+  max_steps: 100000
+  seed: 42
+  gradient_clip_val: 1.0
+  precision: bf16-mixed
+  val_check_interval: 1000
+  patience: 15

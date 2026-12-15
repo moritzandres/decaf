@@ -1,0 +1,6 @@
+# DeCaF XXL (1280d, 10 layers, ~222M params)
+base: s.yaml
+
+dit:
+  d_model: 1280
+  n_layers: 10

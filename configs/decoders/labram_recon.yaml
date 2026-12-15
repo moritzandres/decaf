@@ -1,0 +1,22 @@
+# Per-subject LaBraM decoder for image reconstruction (Appendix A.6: z-scored CLIP-ViT-H projection)
+
+backbone: labram
+pretrained_name: braindecode/labram-pretrained
+target: clip_proj
+output_dim: 1024
+loss: mse
+budget_multiplier: 1.5
+synthetic_share: 0.3333333333333333
+
+train:
+  lr: 1.0e-4
+  weight_decay: 0.05
+  batch_size: 64
+  num_workers: 4
+  max_epochs: 10
+  patience: 10
+  seed: 42
+  gradient_clip_val: 1.0
+  precision: "32-true"
+  monitor: val/loss
+  mode: min

@@ -1,0 +1,20 @@
+# Frozen REVE calibrator trained on pooled 10-subject training trials against DINOv2-giant
+
+backbone: reve
+pretrained_name: brain-bzh/reve-base
+target: dinov2
+output_dim: 1536
+loss: clip
+
+train:
+  lr: 1.0e-4
+  weight_decay: 0.05
+  batch_size: 64
+  num_workers: 4
+  max_epochs: 40
+  patience: 5
+  seed: 42
+  gradient_clip_val: 1.0
+  precision: "32-true"
+  monitor: val/batch_top5_acc
+  mode: max

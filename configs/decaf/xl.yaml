@@ -1,0 +1,6 @@
+# DeCaF XL (1024d, 8 layers, ~115M params) -- Main paper model
+base: s.yaml
+
+dit:
+  d_model: 1024
+  n_layers: 8

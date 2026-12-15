@@ -1,0 +1,8 @@
+# BERG linear encoding baseline (Gifford et al., 2025)
+
+model_name: berg
+
+berg:
+  pca_components: 250
+  feature_pooling: mean
+  n_repeats: null   # null = fit one model per training repeat (4 for THINGS-EEG2)

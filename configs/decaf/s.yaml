@@ -1,0 +1,53 @@
+# DeCaF S (256d, 2 layers, ~2.5M params)
+
+model_name: decaf
+
+dit:
+  d_model: 256
+  n_layers: 2
+  n_heads: 8
+  caption_channels: 1536
+  mlp_ratio: 1.0
+  dropout: 0.0
+  qk_norm: true
+  num_subjects: 10
+  subject_dropout: 0.1
+  n_patches: 5
+  patch_size: null
+  channels: null
+  pe:
+    n_space_freqs: 4
+    n_time_freqs: 16
+    space_extent: 1.2
+    time_min: -0.5
+    time_max: 1.5
+    noise_std: 0.0025
+
+flow:
+  cfg_dropout: 0.1
+  n_inference_steps: 25
+  guidance_scale: 3.5
+  loss:
+    recon: l1
+    weight_decoder: 0.01
+    decoder:
+      checkpoint: null
+      feature: pooled
+      t_min: 0.2
+      distance: mse
+      batch_reduction: batch_mean
+
+train:
+  lr: 1.0e-4
+  betas: [0.9, 0.999]
+  weight_decay: 0.05
+  batch_size: 128
+  val_batch_size: 128
+  num_workers: 4
+  max_steps: 150000
+  seed: 42
+  gradient_clip_val: 1.0
+  precision: bf16-mixed
+  val_check_interval: 1000
+  compile: true
+  every_n_train_steps: 25000
