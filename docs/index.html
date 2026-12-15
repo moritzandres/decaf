@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DeCaF: Decoder-Calibrated Flow Matching for Synthetic Visual EEG</title>
+<meta name="description" content="DeCaF uses decoder-calibrated flow matching to synthesize visual EEG that preserves decodable stimulus information. Interactive project page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="css/style.css?v=14">
+</head>
+<body>
+
+<header class="topbar" id="topbar">
+  <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 8.5h2.3l1.4-4.2 2.1 7.4 2-5.4 1.3 2.2h3.9"/></svg></span>DeCaF</a>
+  <nav class="toc" id="toc"></nav>
+  <a class="btn btn-ghost small" href="#summary">Summary</a>
+  <div class="progress" id="progress"></div>
+</header>
+
+<!-- ============================================================ HERO -->
+<section class="hero" id="top">
+  <div class="hero-pin">
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <h1 class="hero-title"><span class="grad">DeCaF</span></h1>
+        <p class="hero-sub">Decoder-Calibrated Flow Matching Preserves Stimulus Information in Synthetic Visual EEG</p>
+        <p class="hero-lede">A generative model that synthesizes realistic single-trial visual EEG from Gaussian noise, while preserving decodable <em>stimulus information</em>.</p>
+        <div class="hero-cta">
+          <a class="btn" href="#problem">Explore the results</a>
+          <a class="btn btn-ghost" href="https://arxiv.org/abs/2612.23737" target="_blank" rel="noopener noreferrer">Paper</a>
+          <a class="btn btn-ghost" href="https://github.com/moritzandres/decaf" target="_blank" rel="noopener noreferrer">Code</a>
+        </div>
+        <div class="hero-stats">
+          <div class="stat"><span class="num" data-count="59.7" data-dec="1">0</span><span class="unit">%</span><span class="lbl">top-5 retrieval on single synthetic trials<br><small>vs. 36.9% on single real trials (TRTS)</small></span></div>
+          <div class="stat"><span class="num" data-count="82.6" data-dec="1">0</span><span class="unit">%</span><span class="lbl">top-5 on real EEG with DeCaF augmentation<br><small>up from 71.8% real-only</small></span></div>
+          <div class="stat"><span class="num" data-count="2.44" data-dec="2">0</span><span class="unit"></span><span class="lbl">single-trial TS-FID to recorded EEG<br><small>lowest among all evaluated generators</small></span></div>
+        </div>
+      </div>
+
+      <figure class="hero-stage" aria-label="From a photograph to EEG and back to image retrieval">
+        <div class="hs-canvas-wrap"><canvas id="fusion-canvas"></canvas></div>
+        <figcaption id="story"></figcaption>
+      </figure>
+    </div>
+    <a class="scroll-hint" href="#problem" aria-label="Scroll"><span></span></a>
+  </div>
+</section>
+
+<main>
+
+<!-- ============================================================ 1 PROBLEM -->
+<section class="chapter" id="problem" data-title="Motivation">
+  <div class="wrap">
+    <p class="kicker reveal">01 &middot; Motivation</p>
+    <h2 class="reveal">Realistic EEG must carry <span class="grad">stimulus information</span>.</h2>
+    <p class="lead reveal">We measure stimulus information with decoders: one trained on <b>real</b> EEG must identify the image from a <b>synthetic</b> trial (TRTS), and one trained on <b>synthetic</b> EEG must work on <b>real</b> recordings (TSTR).</p>
+    <div class="pin" id="key-pin">
+      <div class="card fig step-card" id="key-card">
+        <div class="tabs rc-tabs" id="key-tabs"></div>
+        <div class="canvas-box tall"><canvas id="keyplot"></canvas><div class="tip" id="key-tip"></div></div>
+        <p class="caption" id="key-caption">For each test image, a decoder trained only on recorded EEG reads one trial and ranks all 100 test images by similarity. Each dot is one image, stacked at the rank its true image received: a tall pile in the shaded top-5 bin means the trials carry the stimulus, a flat spread is chance. Subject 1. TS-FID (lower is more realistic) averaged over all subjects.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 2 DATA -->
+<section class="chapter" id="data" data-title="Dataset">
+  <div class="wrap">
+    <p class="kicker reveal">02 &middot; Dataset</p>
+    <h2 class="reveal">Five images per second, 63 electrodes, ten participants.</h2>
+    <p class="lead reveal"><b>THINGS-EEG2</b> records human visual responses under rapid serial visual presentation (RSVP), presenting a new natural image every 200&nbsp;ms. Training images are shown 4 times each and test images 80 times, segmented into 1-second epochs (-200 to 800&nbsp;ms) sampled at 200&nbsp;Hz.</p>
+    <div class="grid-2">
+      <div class="card fig reveal">
+        <div class="fig-head">
+          <h3>Continuous RSVP stream</h3>
+          <div class="ctrl"><button class="btn small" id="rsvp-play">&#9654; Play</button>
+            <label class="muted small">speed <select id="rsvp-speed"><option value="0.25">0.25&times;</option><option value="0.5" selected>0.5&times;</option><option value="1">1&times;</option></select></label></div>
+        </div>
+        <div class="rsvp">
+          <div class="rsvp-screen"><img id="rsvp-img" alt=""><span class="fix">+</span></div>
+          <div class="canvas-box"><canvas id="rsvp-canvas"></canvas></div>
+        </div>
+        <p class="caption">Subject&nbsp;1, session&nbsp;1, posterior channels.</p>
+      </div>
+      <div class="card fig reveal">
+        <div class="fig-head"><h3>3D field map</h3><div class="ctrl"><span class="muted small">drag to rotate &middot; hover a sensor</span>
+          <label class="muted small">speed <select id="head-speed"><option value="0.01">0.01&times;</option><option value="0.02" selected>0.02&times;</option><option value="0.05">0.05&times;</option><option value="0.1">0.1&times;</option><option value="0.25">0.25&times;</option></select></label>
+          <button class="btn small btn-ghost" id="head-play" aria-label="Pause or play ERP">&#10074;&#10074;</button></div></div>
+        <div class="canvas-box head-box"><canvas id="head-gl"></canvas><canvas id="head3d"></canvas><div class="tip" id="head-tip"></div></div>
+        <p class="caption">Recorded grand-average ERP on 63 electrodes. Head scan: &ldquo;Infinite&rdquo;, Lee Perry-Smith (Infinite-Realities), CC&nbsp;BY&nbsp;3.0.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 3 METHOD -->
+<section class="chapter" id="method" data-title="Method">
+  <div class="wrap">
+    <p class="kicker reveal">03 &middot; Method</p>
+    <h2 class="reveal">Flow matching, calibrated by a decoder.</h2>
+    <div class="cols reveal">
+      <p>DeCaF is an image-conditioned <b>Diffusion Transformer</b> trained with <b>flow matching</b>: it learns a velocity field that transports Gaussian noise ($t=0$) along straight trajectories to single-trial EEG ($t=1$), integrated at inference in 25 Euler steps.</p>
+      <p>Flow matching alone reproduces marginal signal statistics but discards fine-grained stimulus discriminability. During training, a <b>frozen EEG decoder</b> evaluates the model's one-step estimate and aligns its representation with the recorded trial's embedding.</p>
+    </div>
+
+    <div class="pin" id="ov-pin">
+      <div class="card fig overview" id="ov-card">
+        <div class="tabs rc-tabs" id="ov-tabs"></div>
+        <div class="figbox" id="ov-figbox">
+          <div class="ov-media"><img id="ov-img" src="assets/overview.webp" alt="Overview of DeCaF: training loss, decoder training, architecture and generation process"></div>
+          <div class="ov-text" id="ov-text"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card fig reveal" id="flow-card">
+      <div class="fig-head">
+        <div><h3>Flow-matching integration trajectory</h3>
+          <p class="muted">DeCaF XL Euler trajectory for a single test image (subject&nbsp;1). Left: intermediate state $x_t$. Right: one-step clean estimate $\hat x_{1|t}=x_t+(1-t)\,v_\theta$ evaluated by the frozen decoder during training.</p></div>
+        <div class="stim-pick" id="flow-stims"></div>
+      </div>
+      <div class="flow-row">
+        <div class="canvas-box"><canvas id="flow-xt"></canvas><span class="corner">$x_t$</span></div>
+        <div class="canvas-box"><canvas id="flow-x1"></canvas><span class="corner">$\hat x_{1|t}$</span></div>
+      </div>
+      <div class="slider-row">
+        <button class="btn small" id="flow-play">&#9654;</button>
+        <span class="mono">t =</span><input type="range" id="flow-t" min="0" max="1000" value="0"><span class="mono" id="flow-tval">0.00</span>
+      </div>
+      <div class="draws-box" id="draws-box">
+        <p class="small muted">Channel Oz, eight noise seeds: single trials (thin) and their mean (bold).</p>
+        <div class="canvas-box"><canvas id="flow-draws"></canvas></div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============================================================ 4 EXPLORE -->
+<section class="chapter" id="explore" data-title="Waveforms">
+  <div class="wrap">
+    <p class="kicker reveal">04 &middot; Stimulus-conditioned waveforms</p>
+    <h2 class="reveal">Compare single trials and ERPs across generators.</h2>
+    <p class="lead reveal">All waveforms below are synthesized for held-out <em>test</em> images unseen during training and paired one-to-one with real recordings from subject&nbsp;1.</p>
+    <div class="tiles reveal" id="tiles"></div>
+    <div class="card fig reveal">
+      <div class="fig-head">
+        <div><h3 id="ex-title">ERP</h3><p class="muted">Click an electrode on the scalp map to switch channels, and toggle generators in the legend.</p></div>
+        <div class="seg" id="ex-mode"><button data-v="erp" class="on">80-trial average</button><button data-v="single">single trials</button></div>
+      </div>
+      <div class="explore">
+        <div class="canvas-box square small-map"><canvas id="ex-map"></canvas></div>
+        <div class="canvas-box tall"><canvas id="ex-plot"></canvas></div>
+      </div>
+      <div class="legend" id="ex-legend"></div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============================================================ 5 SPACE-TIME -->
+<section class="chapter" id="evoked" data-title="Topography">
+  <div class="wrap">
+    <p class="kicker reveal">05 &middot; Spatiotemporal dynamics</p>
+    <h2 class="reveal">Visual evoked responses unfolding across the scalp.</h2>
+    <p class="lead reveal">Grand-average responses to all 100 test images across all ten participants. Scrub through epoch time or press play: the occipital visual cascade emerges ~100&nbsp;ms after stimulus onset in both recordings and DeCaF.</p>
+    <div class="card fig reveal">
+      <div class="topo-grid" id="topo-grid"></div>
+      <div class="slider-row">
+        <button class="btn small" id="topo-play">&#9654;</button>
+        <input type="range" id="topo-t" min="0" max="199" value="64"><span class="mono" id="topo-tval">120 ms</span>
+        <label class="muted small"><input type="checkbox" id="topo-shared" checked> shared color scale</label>
+      </div>
+      <div class="canvas-box"><canvas id="topo-erp"></canvas></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 6 SPECTRA -->
+<section class="chapter" id="spectra" data-title="Spectra">
+  <div class="wrap">
+    <p class="kicker reveal">06 &middot; Signal statistics</p>
+    <h2 class="reveal">Matching spectral statistics, trial by trial.</h2>
+    <p class="lead reveal">Deterministic encoders (BERG, C2B) regress toward the conditional mean, collapsing single-trial variance and spectral power. Injecting matched noise (<i>+N</i>) restores marginal spectra at the expense of stimulus information. DeCaF matches the recorded power spectrum <em>and</em> preserves decodable image content.</p>
+    <div class="grid-2">
+      <div class="card fig reveal">
+        <div class="fig-head"><h3>Spectral error</h3>
+          <div class="seg" id="lsd-k"><button data-v="k1" class="on">single trial</button><button data-v="k80">80-trial avg</button></div></div>
+        <div class="canvas-box tall"><canvas id="lsd"></canvas></div>
+        <p class="caption">Log-spectral distance to recorded EEG.</p>
+      </div>
+      <div class="card fig reveal">
+        <div class="fig-head"><h3>Band power distributions</h3>
+          <div class="seg" id="bp-k"><button data-v="k1" class="on">single trial</button><button data-v="k80">80-trial avg</button></div></div>
+        <div class="canvas-box tall"><canvas id="bandpower"></canvas></div>
+        <p class="caption">$\log_{10}$ band power per Hz. Ticks mark means.</p>
+      </div>
+    </div>
+    <div class="legend spec-legend reveal" id="spec-legend"></div>
+  </div>
+</section>
+
+<!-- ============================================================ 7 RETRIEVAL -->
+<section class="chapter" id="retrieval" data-title="Retrieval">
+  <div class="wrap">
+    <p class="kicker reveal">07 &middot; Stimulus decodability</p>
+    <h2 class="reveal">Recovering the evoking image from synthetic EEG.</h2>
+    <p class="lead reveal">A LaBraM decoder trained solely on <em>real</em> EEG projects each trial into CLIP embedding space, ranking all 100 test images by cosine similarity. Step through two views: interactive retrieval, followed by the fidelity-decodability trade-off.</p>
+    <div class="pin" id="rv-pin">
+      <div class="card fig step-card" id="rv-card">
+        <div class="tabs rc-tabs" id="rv-tabs"></div>
+        <div class="step-views" id="rv-views">
+          <div class="step-view rv-view" id="ret-card">
+            <div class="ret-top">
+              <div class="ret-query">
+                <img id="ret-img" alt="query">
+                <div>
+                  <div class="small muted">query stimulus</div>
+                  <div class="mono" id="ret-stem"></div>
+                  <div class="ret-rank" id="ret-rank"></div>
+                </div>
+              </div>
+              <div class="ret-ctrl">
+                <div class="seg wrapbtn" id="ret-arm"></div>
+                <div class="slider-row"><span class="mono">k =</span><input type="range" id="ret-k" min="0" max="7" value="0"><span class="mono" id="ret-kval">1</span><span class="small muted">trials averaged</span></div>
+                <button class="btn small btn-ghost" id="ret-rand">&#8635; Random stimulus</button>
+              </div>
+            </div>
+            <div class="gallery" id="ret-gallery"></div>
+            <p class="caption" id="ret-caption"></p>
+          </div>
+
+          <div class="step-view rv-view">
+            <div class="fig-head">
+              <div>
+                <h3>Fidelity vs. decodability</h3>
+                <p class="muted">Each marker represents one generator. Left indicates closer single-trial distributional fidelity (lower TS-FID), up indicates stronger stimulus decodability. Hover any point for exact metrics.</p>
+              </div>
+              <div class="seg" id="scatter-mode">
+                <button data-v="trts1" class="on">TRTS &middot; single trial</button>
+                <button data-v="trts80">TRTS &middot; 80-trial avg</button>
+                <button data-v="tstr1">TSTR &middot; single trial</button>
+                <button data-v="tstr80">TSTR &middot; 80-trial avg</button>
+              </div>
+            </div>
+            <div class="canvas-box tall"><canvas id="scatter"></canvas><div class="tip" id="scatter-tip"></div></div>
+            <p class="caption">Mean &plusmn;&nbsp;1&nbsp;SD over 10 subjects. Dashed line is recorded EEG.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============================================================ 8 AUGMENTATION -->
+<section class="chapter" id="augment" data-title="Augmentation">
+  <div class="wrap">
+    <p class="kicker reveal">08 &middot; Downstream augmentation</p>
+    <h2 class="reveal">Lifting real-EEG decoding from 71.8% to <span class="grad">82.6%</span>.</h2>
+    <p class="lead reveal">We augment real training recordings with synthetic EEG and evaluate strictly on held-out real test EEG, synthesizing responses either to training stimuli (THINGS) or to 12,630 novel ImageNet images spanning 1,263 unseen categories.</p>
+    <div class="pin" id="aug-pin">
+      <div class="card fig step-card" id="aug-card">
+        <div class="tabs rc-tabs" id="aug-tabs"></div>
+        <div class="canvas-box tall"><canvas id="augplot"></canvas><div class="tip" id="aug-tip"></div></div>
+        <p class="caption" id="aug-caption">Top-5 on real test EEG. Bars show change vs. the real-only baseline.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 9 RECON -->
+<section class="chapter" id="recon" data-title="Reconstruction">
+  <div class="wrap">
+    <p class="kicker reveal">09 &middot; Visual reconstruction</p>
+    <h2 class="reveal">Image reconstruction from real EEG.</h2>
+    <p class="lead reveal">CLIP embeddings decoded from held-out <em>real</em> test EEG condition a pretrained image generator. Drag the divider to compare a real-only decoder against one augmented with DeCaF synthetic trials across four test examples.</p>
+    <div class="card fig recon-card reveal" id="rc-card">
+      <div class="tabs rc-tabs" id="rc-tabs"></div>
+      <div class="recon">
+        <div class="recon-stim"><img id="rc-stim" alt=""><span class="tag">Stimulus</span></div>
+        <div class="recon-cmp" id="rc-cmp">
+          <img id="rc-a" alt=""><div class="rc-top" id="rc-top"><img id="rc-b" alt=""></div>
+          <div class="rc-handle" id="rc-handle"><span></span></div>
+          <span class="tag l">Real only</span><span class="tag r">+ DeCaF</span>
+        </div>
+        <div class="recon-stim"><img id="rc-gt" alt=""><span class="tag">Ceiling (true embedding)</span></div>
+      </div>
+      <p class="caption" id="rc-caption"></p>
+    </div>
+    <div class="card reveal">
+      <h3>Table 7 &middot; Image reconstruction metrics</h3>
+      <div class="table-wrap"><table class="t1" id="table7"></table></div>
+      <p class="caption">* p&nbsp;&lt;&nbsp;0.05, ** p&nbsp;&lt;&nbsp;0.01 vs. real-only decoder. Lower is better for EffNet and SwAV.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 10 ABLATIONS -->
+<section class="chapter" id="ablations" data-title="Ablations">
+  <div class="wrap">
+    <p class="kicker reveal">10 &middot; Ablation study</p>
+    <h2 class="reveal">Dissecting calibration, guidance, and scale.</h2>
+    <p class="lead reveal">Inspect each validation ablation in turn (training objective, classifier-free guidance weight, and transformer capacity) and interactively evaluate how each design choice shifts decodability and signal fidelity.</p>
+    <div class="pin" id="abl-pin">
+      <div class="card fig step-card" id="abl-card">
+        <div class="tabs rc-tabs" id="abl-tabs"></div>
+        <div class="abl">
+          <div class="abl-ctrl" id="abl-ctrl"></div>
+          <div class="abl-metrics" id="abl-metrics"></div>
+        </div>
+        <div class="abl-extra" id="abl-extra"></div>
+        <p class="caption" id="abl-caption"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 11 CONCLUSION -->
+<section class="chapter" id="summary" data-title="Summary">
+  <div class="wrap narrow">
+    <p class="kicker reveal">11 &middot; Summary</p>
+    <h2 class="reveal">Synthetic EEG that preserves the visual stimulus.</h2>
+    <div class="card reveal takeaways">
+      <ul>
+        <li><b>Evaluate stimulus decodability, not only marginal statistics.</b> Generative models can match waveforms and spectra while losing nearly all discriminative image information.</li>
+        <li><b>Calibrate flow matching with a frozen decoder.</b> Supervising the one-step estimate lifts encoded image information (TRTS) while preserving ERP correlation and TS-FID.</li>
+        <li><b>Augment real neural decoding with synthetic trials.</b> Adding DeCaF trials raises real-EEG retrieval by up to +10.8 pp, outperforming every evaluated baseline.</li>
+      </ul>
+    </div>
+    <div class="card reveal">
+      <div class="fig-head"><h3>BibTeX</h3><button class="btn small btn-ghost" id="copy-bib">Copy</button></div>
+<pre class="bib" id="bib">@misc{andres2026decaf,
+  title         = {DeCaF: Decoder-Calibrated Flow Matching Preserves
+                   Stimulus Information in Synthetic Visual EEG},
+  author        = {Moritz Nicolas Andres and Marisa Ripoll and Abbas Sohrabpour and
+                   Antonino Greco and Siegfried Wahl and Markus Siegel and
+                   Christoph Dinh and Sheraz Khan},
+  year          = {2026},
+  eprint        = {2612.23737},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/2612.23737}
+}</pre>
+    </div>
+    <p class="small muted foot">THINGS stimulus images &copy; their respective owners, shown for academic illustration (THINGS database, Hebart et al., 2019, THINGS-EEG2, Gifford et al., 2022).</p>
+  </div>
+</section>
+
+</main>
+
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script src="data/paper.js"></script>
+<script src="data/electrodes.js?v=2"></script>
+<script src="data/head.js?v=3"></script>
+<script src="data/evoked.js"></script>
+<script src="data/bandpower.js"></script>
+<script src="data/rsvp.js"></script>
+<script src="data/recon.js?v=2"></script>
+<script src="data/flow.js"></script>
+<script src="data/retrieval.js"></script>
+<script src="data/images/cheetah_05s.js"></script>
+<script src="data/images/flamingo_05s.js"></script>
+<script src="data/images/jukebox_01n.js"></script>
+<script src="js/util.js?v=5"></script>
+<script src="js/brain.js?v=10"></script>
+<script src="js/fusion.js?v=8"></script>
+<script src="js/charts.js?v=20"></script>
+<script src="js/main.js?v=22"></script>
+</body>
+</html>
